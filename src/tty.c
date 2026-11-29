@@ -4155,7 +4155,7 @@ int tty_connect(void)
                 break; // tty_disconnect() will be naturally triggered by atexit()
             }
 #else
-            tio_error_printf("2:select() failed (%s)", strerror(errno));
+            tio_error_printf("select() failed (%s)", strerror(errno));
             exit(EXIT_FAILURE);
 #endif
         }

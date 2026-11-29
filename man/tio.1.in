@@ -257,7 +257,7 @@ Append to log file.
 Strip control characters and escape sequences from log.
 
 .TP
-.BR "    \-\-rx\-buffer\-size\-kib \fI<bytes>"
+.BR "    \-\-rx\-buffer\-size\-kib \fI<kib>"
 
 Set the size of the serial receive buffer used by the receiver thread.
 The size is specified in KiB. The default is 1024 (1 MiB).

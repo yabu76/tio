@@ -182,7 +182,7 @@ void option_print_help(char *argv[])
     printf("  -t, --timestamp                        Enable line timestamp\n");
     printf("      --timestamp-format <format>        Set timestamp format (default: 24hour)\n");
     printf("      --timestamp-timeout <ms>           Set timestamp timeout (default: 200)\n");
-    printf("      --rx-buffer-size-kib <bytes>       Set serial receive buffer size in KiB (default: %d)\n", RX_BUFFER_SIZE_KIB_DEFAULT);
+    printf("      --rx-buffer-size-kib <kib>         Set serial receive buffer size in KiB (default: %d)\n", RX_BUFFER_SIZE_KIB_DEFAULT);
     printf("  -l, --list                             List available serial devices, TIDs, and profiles\n");
     printf("  -L, --log                              Enable log to file\n");
     printf("      --log-file <filename>              Set log filename\n");

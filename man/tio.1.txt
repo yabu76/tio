@@ -199,7 +199,7 @@ OPTIONS
 
               Strip control characters and escape sequences from log.
 
-           --rx-buffer-size-kib <bytes>
+           --rx-buffer-size-kib <kib>
 
               Set the size of the serial receive buffer used by the receiver thread. The size is specified in KiB. The default is 1024 (1 MiB). The valid range is 16 to 65536 (64 MiB).
 
