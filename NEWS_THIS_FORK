@@ -54,10 +54,16 @@ Hidefumi Yabu <yabu76@gmail.com>:
  * Add Lua API tio.set_hook()
  * Add Lua API tio.start_timer(), tio.stop_timer() for timeout hooking.
  * Add inherit option to log-timestamp-format.
- * Add option --config-file/-C that use specified config file.
+ * Add option --config-file/-C that specify the config file.
  * Enable pasting of long hexadecimal strings in hex input mode.
  * Add Lua API tio.get_device_info(), tio.get_statistics(), tio.reset_screen()
  * Add option --send-break-duration and Lua API tio.send_break(duration_in_ms).
+ * Separate the serial reception thread from the main thread to prevent the loss of received data.
+ * Fix counting rx_total statistics in any state (not only interactive mode).
+ * Add rx_buffer full count and rx_buffer max consumption to statistics.
+ * Add a thread to monitor the serial control lines.
+ * Add an option --rx-buffer-size-kib to specify the buffer size used by the serial reception thread.
+ * Add more tcdrain and wait to end of x/ymodem sending/reception for avoiding rare data-lost.
 
 Erling Sigurdson <efimov-d-v@yandex.ru>:
  * Add option --no-tty-restore / -N that omits tty_restore() call - #348
