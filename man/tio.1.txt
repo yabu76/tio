@@ -819,6 +819,16 @@ SCRIPT API
 
              If false, timestamp output is disabled.
 
+       tio.append_load_path(dir)
+             Adds the specified directory to the end of the load path list (`package.path` and `package.cpath`).
+             After this operation, tio can load modules placed in this directory using the standard `require()`.
+             Returns true.
+
+       tio.prepend_load_path(dir)
+             Adds the specified directory to the begining of the load path list (`package.path` and `package.cpath`).
+             After this operation, tio can load modules placed in this directory using the standard `require()`.
+             Returns true.
+
        tio.alwaysecho
              A boolean value, defaults to true.
 

@@ -64,6 +64,7 @@ Hidefumi Yabu <yabu76@gmail.com>:
  * Add a thread to monitor the serial control lines.
  * Add an option --rx-buffer-size-kib to specify the buffer size used by the serial reception thread.
  * Add more tcdrain and wait to end of x/ymodem sending/reception for avoiding rare data-lost.
+ * Add Lua API tio.append/prepend_load_path() for loading your custom lua modules with the standard API require().
 
 Erling Sigurdson <efimov-d-v@yandex.ru>:
  * Add option --no-tty-restore / -N that omits tty_restore() call - #348

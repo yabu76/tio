@@ -13,6 +13,28 @@ tio.C = {
     NOWAIT = -1,
 }
 
+tio.get_load_path_fragments = function(dir)
+    local path_frag = string.format('%s/?.tio;%s/?/init.tio;%s/?.lua;%s/?/init.lua',
+                          dir, dir, dir, dir)
+    local cpath_frag = string.format('%s/?.so;%s/?/?.so;%s/?.dll;%s/?/?.dll',
+                          dir, dir, dir, dir)
+    return path_frag, cpath_frag
+end
+
+tio.prepend_load_path = function(dir)
+    local path_frag, cpath_frag = tio.get_load_path_fragments(dir)
+    package.path = table.concat({path_frag, package.path}, ';')
+    package.cpath = table.concat({cpath_frag, package.cpath}, ';')
+    return true
+end
+
+tio.append_load_path = function(dir)
+    local path_frag, cpath_frag = tio.get_load_path_fragments(dir) 
+    package.path = table.concat({package.path, path_frag}, ';')
+    package.cpath = table.concat({package.cpath, cpath_frag}, ';')
+    return true
+end
+
 tio.reset_screen = function()
     io.write(string.format('%cc',0x1b))
 end
@@ -32,7 +54,7 @@ tio.set = function(arg)
 end
 
 tio.check_pattern = function(pattern)
-    string.find("", pattern) -- invalid pattern raise exception.
+    string.find('', pattern) -- invalid pattern raise exception.
 end
 
 tio.expect = function(pattern, timeout, remaining)

@@ -932,6 +932,20 @@ If true, timestamp output is enabled.
 
 If false, timestamp output is disabled.
 
+.IP "\ftio.append_load_path(dir)"
+Adds the specified directory to the end of the load path list (`package.path` and `package.cpath`).
+
+After this operation, tio can load modules placed in this directory using the standard `require()`.
+
+Returns true.
+
+.IP "\ftio.prepend_load_path(dir)"
+Adds the specified directory to the begining of the load path list (`package.path` and `package.cpath`).
+
+After this operation, tio can load modules placed in this directory using the standard `require()`.
+
+Returns true.
+
 .IP "\fBtio.alwaysecho"
 A boolean value, defaults to true.
 
