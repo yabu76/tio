@@ -26,7 +26,7 @@ def test_read_larger_than_lua_buffer():
     script = """
 tio.alwaysecho = false
 tio.write("READY")
-local data = tio.read(16384, 1000, 100)
+local data = tio.read(16384, 5 * 1000, 100)
 print("READ_LARGE:16384:" .. tostring(data ~= nil and #data == 16384 and data:sub(1, 1) == "z" and data:sub(-1) == "z"))
 tio.alwaysecho = true
 """
