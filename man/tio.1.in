@@ -442,19 +442,25 @@ Default value is "none".
 Mute tio messages.
 
 .TP
-.BR "\-\-no-line-history-save"
+.BR "\-\-line\-history\-directory <path>"
 
-Do not save line-input-hisoty on exit and load on startup.
+Set line-edit-history directory path in which save automatically named history files.
+
+Default value is $HOME/.tio_history
 
 History files are the following:
 
 .PP
-.I $HOME/.tio_history/<<connection_name>>
+.I <path>/<<connection_name>>
 .PP
-.I $HOME/.tio_history/<<connection_name>>_subcmd
+.I <path>/<<connection_name>>_subcmd
 .PP
-.I $HOME/.tio_history/<<connection_name>>_repl
+.I <path>/<<connection_name>>_repl
 
+.TP
+.BR "\-\-no\-line\-history\-save"
+
+Do not save line-input-hisoty on exit and load on startup.
 
 .TP
 .BR "\-\-script\-init\-file \fI<filename>"

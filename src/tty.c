@@ -3374,18 +3374,22 @@ void forward_to_tty(int fd, char output_char)
 
 static void create_history_dir(void)
 {
-    char *home = getenv("HOME");
     int len;
 
-    if (!home)
+    if (option.line_history_directory)
     {
-        tio_error_printf("Could not specify home directory from HOME environment variable.");
-        exit(EXIT_FAILURE);
+        len = snprintf(history_dir, sizeof(history_dir), "%s", option.line_history_directory);
     }
-
-    // Construct history directory path
-    len = snprintf(history_dir, sizeof(history_dir),
-                   "%s/.tio_history", home);
+    else
+    {
+        char *home = getenv("HOME");
+        if (!home)
+        {
+            tio_error_printf("Could not specify home directory from HOME environment variable.");
+            exit(EXIT_FAILURE);
+        }
+        len = snprintf(history_dir, sizeof(history_dir), "%s/.tio_history", home);
+    }
 
     if (len < 0 || (size_t)len >= sizeof(history_dir))
     {

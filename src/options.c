@@ -38,7 +38,7 @@
 enum opt_t
 {
     OPT_NONE,
-    OPT_TIMESTAMP_FORMAT,
+    OPT_TIMESTAMP_FORMAT = 0x80,
     OPT_TIMESTAMP_TIMEOUT,
     OPT_LOG_FILE,
     OPT_LOG_DIRECTORY,
@@ -53,6 +53,7 @@ enum opt_t
     OPT_ALERT,
     OPT_COMPLETE_PROFILES,
     OPT_MUTE,
+    OPT_LINE_HISTORY_DIRECTORY,
     OPT_NO_LINE_HISTORY_SAVE,
     OPT_SCRIPT_INIT_FILE,
     OPT_SCRIPT,
@@ -110,6 +111,7 @@ struct option_t option =
     .prefix_key = 't',
     .prefix_enabled = true,
     .mute = false,
+    .line_history_directory = NULL,
     .no_line_history_save = false,
     .rs485 = false,
     .rs485_config_flags = 0,
@@ -201,6 +203,7 @@ void option_print_help(char *argv[])
     printf("      --rs-485-config <config>           Set RS-485 configuration\n");
     printf("      --alert bell|blink|none            Alert on connect/disconnect (default: none)\n");
     printf("      --mute                             Mute tio messages\n");
+    printf("      --line-history-directory <path>    Set line-edit-history directory path\n");
     printf("      --no-line-history-save             Do not save line-edit-hisoty on exit and load on startup\n");
     printf("      --script-init-file <filename>      Set initial script file to run at startup\n");
     printf("      --script <string>                  Run script from string\n");
@@ -1119,6 +1122,7 @@ void options_parse(int argc, char *argv[])
             {"rs-485-config",        required_argument, 0, OPT_RS485_CONFIG        },
             {"alert",                required_argument, 0, OPT_ALERT               },
             {"mute",                 no_argument,       0, OPT_MUTE                },
+            {"line-history-directory", required_argument, 0, OPT_LINE_HISTORY_DIRECTORY },
             {"no-line-history-save", no_argument,       0, OPT_NO_LINE_HISTORY_SAVE },
             {"script-init-file",     required_argument, 0, OPT_SCRIPT_INIT_FILE    },
             {"script",               required_argument, 0, OPT_SCRIPT              },
@@ -1324,6 +1328,10 @@ void options_parse(int argc, char *argv[])
 
             case OPT_MUTE:
                 option.mute = true;
+                break;
+
+            case OPT_LINE_HISTORY_DIRECTORY:
+                option.line_history_directory = optarg;
                 break;
 
             case OPT_NO_LINE_HISTORY_SAVE:

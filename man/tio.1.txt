@@ -348,17 +348,23 @@ OPTIONS
 
               Mute tio messages.
 
-       --no-line-history-save
+       --line-history-directory <path>
 
-              Do not save line-input-hisoty on exit and load on startup.
+              Set line-edit-history directory path in which save automatically named history files.
+
+              Default value is $HOME/.tio_history
 
               History files are the following:
 
-              $HOME/.tio_history/<<connection_name>>
+              <path>/<<connection_name>>
 
-              $HOME/.tio_history/<<connection_name>>_subcmd
+              <path>/<<connection_name>>_subcmd
 
-              $HOME/.tio_history/<<connection_name>>_repl
+              <path>/<<connection_name>>_repl
+
+       --no-line-history-save
+
+              Do not save line-input-hisoty on exit and load on startup.
 
        --script-init-file <filename>
 
@@ -733,8 +739,7 @@ SCRIPT API
        tio.inputline(prompt)
              Display a prompt and read a line of input until Enter is pressed.
 
-             Supports line editing (cursor keys, Backspace) and command
-             history.
+             Supports line editing (cursor keys, Backspace) and command history.
 
              Returns the entered string.
 
@@ -931,6 +936,8 @@ CONFIGURATION FILE
        alert                    Set alert action on connect/disconnect
 
        mute                     Mute tio messages
+
+       line-history-directory   Set line-edit-history directory path in which save automatically named history files.
 
        no-line-history-save     Do not save line-input-hisoty on exit and load on startup
 

@@ -92,6 +92,7 @@ struct option_t
     timestamp_t log_timestamp;
     char *log_filename;
     char *log_directory;
+    char *line_history_directory;
     char *socket;
     int color;
     input_mode_t input_mode;
