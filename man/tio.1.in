@@ -49,11 +49,15 @@ parity the parity bit is always 1. Not all platforms support \fBmark\fR and
 .BR \-o ", " "\-\-output\-delay " \fI<ms>
 
 Set output delay [ms] inserted between each sent character (default: 0).
+Fractional values are accepted. The effective delay is rounded up to the next
+0.1 ms (100 microseconds).
 
 .TP
 .BR \-O ", " "\-\-output\-line\-delay " \fI<ms>
 
 Set output delay [ms] inserted between each sent line (default: 0).
+Fractional values are accepted. The effective delay is rounded up to the next
+0.1 ms (100 microseconds).
 
 .TP
 .BR "    \-\-output\-line\-delay\-char " cr | lf
@@ -64,7 +68,9 @@ Set trigger character of output line delay (default: lf).
 .BR "    \-\-line\-pulse\-duration " \fI<duration>
 
 Set the pulse duration [ms] of each serial port line using the following key
-value pair format in the duration field: <key>=<value>
+value pair format in the duration field: <key>=<value>.
+Fractional values are accepted; the effective duration is rounded up to the
+next 0.1 ms (100 microseconds).
 
 Each key represents a serial line. The following keys are available:
 
@@ -92,7 +98,9 @@ The default pulse duration for each line is 100 ms.
 .BR "    \-\-send\-break\-duration " \fI<duration>
 
 Set the break duration [ms] (default: 0).
-If the duration is zero, break duration is system dependent value 250ms-500ms (ref. tcsendbreak(3)).
+Fractional values are accepted; the effective duration is rounded up to the next 0.1 ms (100 microseconds).
+If the duration is zero, break duration is system dependent value 250ms-500ms
+(ref. tcsendbreak(3)).
 
 .TP
 .BR "\-a, \-\-auto\-connect new|latest|direct"
@@ -372,7 +380,7 @@ At present there is a hardcoded limit of 16 clients connected at one time.
 .TP
 .BR "    \-\-raw " off|on|on-nodelay
 
-nSet raw mode for non-interactive use.
+Set raw mode for non-interactive use.
 Non-interactive use is Piped-input / Shell command execution / XYMODEM transferring.
 
 The raw option can be set to one of the following:
@@ -746,6 +754,7 @@ Sleep for milliseconds.
 
 .IP "\fBtio.send_break(ms)"
 Send break signal for milliseconds.
+Fractional values are accepted; the effective duration is rounded up to the next 0.1 ms (100 microseconds).
 If ms is nil or omitted, break duration is option or configuration value of send-break-duration.
 If ms is zero, break duration is system dependent value 250ms-500ms (ref. tcsendbreak(3)).
 It is equivalent to the key command ctrl-t b.
@@ -1101,7 +1110,9 @@ databits = 8
 parity = none
 stopbits = 1
 color = 10
-line-pulse-duration = DTR=200,RTS=400
+# Duration values are in milliseconds; fractional values are rounded up to 0.1 ms.
+line-pulse-duration = DTR=200,RTS=400.2
+send-break-duration = 250.5
 .ec
 .fi
 .RE

@@ -22,6 +22,8 @@
 
 #define _GNU_SOURCE
 #include <stdbool.h>
+#include <float.h>
+#include <math.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
@@ -31,6 +33,7 @@
 #include <regex.h>
 #include <glib.h>
 #include "configfile.h"
+#include "options.h"
 #include "timestamp.h"
 #include "print.h"
 #include "rs485.h"
@@ -143,7 +146,7 @@ static void config_get_double(GKeyFile *key_file, gchar *group, gchar *key, doub
         exit(EXIT_FAILURE);
     }
 
-    if ((value < min) || (value > max))
+    if (!isfinite(value) || (value < min) || (value > max))
     {
         tio_error_print("%s: Invalid %s value '%f' in %s profile", config.path, key, value, group);
         exit(EXIT_FAILURE);
@@ -174,6 +177,20 @@ static void config_get_bool(GKeyFile *key_file, gchar *group, gchar *key, bool *
     *dest = value;
 }
 
+static void config_get_micro_from_floated_milli(GKeyFile *key_file, gchar *group, gchar *key, int *dest, int min, int max, int unit)
+{
+    double milli = 0;
+    config_get_double(key_file, group, key, &milli, 0, DBL_MAX);
+
+    int value;
+    if (option_floated_milli_to_micro(milli, &value, min, max, unit) < 0)
+    {
+        tio_error_print("%s: Invalid %s value '%g' in %s profile", config.path, key, milli, group);
+        exit(EXIT_FAILURE);
+    }
+    *dest = value;
+}
+
 static void config_parse_keys(GKeyFile *key_file, char *group)
 {
     char *string = NULL;
@@ -197,8 +214,10 @@ static void config_parse_keys(GKeyFile *key_file, char *group)
         string = NULL;
     }
 
-    config_get_integer(key_file, group, "output-delay", &option.output_delay, 0, INT_MAX);
-    config_get_integer(key_file, group, "output-line-delay", &option.output_line_delay, 0, INT_MAX);
+    config_get_micro_from_floated_milli(key_file, group, "output-delay", &option.output_delay_us,
+                                        0, INT_MAX, DURATION_ROUNDING_UNIT_US);
+    config_get_micro_from_floated_milli(key_file, group, "output-line-delay", &option.output_line_delay_us,
+                                        0, INT_MAX, DURATION_ROUNDING_UNIT_US);
     config_get_string(key_file, group, "output-line-delay-char", &string, NULL);
     if (string != NULL)
     {
@@ -214,9 +233,8 @@ static void config_parse_keys(GKeyFile *key_file, char *group)
         string = NULL;
     }
 
-    double send_break_duration_ms = 0;
-    config_get_double(key_file, group, "send-break-duration", &send_break_duration_ms, 0, SEND_BREAK_DURATION_MAX);
-    option.send_break_duration_us = ROUND_UP((int)(send_break_duration_ms * 1000), SEND_BREAK_DURATION_ROUNDING_UNIT_US);
+    config_get_micro_from_floated_milli(key_file, group, "send-break-duration", &option.send_break_duration_us,
+                                        0, SEND_BREAK_DURATION_US_MAX, DURATION_ROUNDING_UNIT_US);
 
     config_get_string(key_file, group, "auto-connect", &string, "new", "latest", "direct", NULL);
     if (string != NULL)

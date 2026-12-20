@@ -733,13 +733,12 @@ static int api_send_break(lua_State *L)
     }
     else
     {
-        lua_Number duration_ms = luaL_optnumber(L, 1, SEND_BREAK_DURATION_DEFAULT);
-        if (duration_ms < 0 || duration_ms > SEND_BREAK_DURATION_MAX)
+        lua_Number duration_ms = luaL_optnumber(L, 1, (lua_Number)SEND_BREAK_DURATION_US_DEFAULT / 1000);
+        if (duration_ms < 0 || (duration_ms * 1000) > SEND_BREAK_DURATION_US_MAX)
         {
-            return luaL_error(L, "the duration must be in the range 0<=dur<=%d", SEND_BREAK_DURATION_MAX);
+            return luaL_error(L, "the duration must be in the range 0<=dur<=%f", (lua_Number)SEND_BREAK_DURATION_US_MAX / 1000);
         }
-        /* Value ​​smaller than SEND_BREAK_DURATION_ROUNDING_UNIT_US is truncated */
-        duration_us = ROUND_UP((int)(duration_ms * 1000), SEND_BREAK_DURATION_ROUNDING_UNIT_US);
+        duration_us = (int)ROUND_UP((int64_t)(duration_ms * 1000), DURATION_ROUNDING_UNIT_US);
     }
 
     if (device_fd == 0)

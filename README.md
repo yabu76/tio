@@ -383,7 +383,8 @@ device = /dev/serial/by-id/usb-FTDI_TTL232R-3V3_FTGQVXBL-if00-port0
 no-reconnect = true
 log = true
 log-file = rpi3.log
-line-pulse-duration = DTR=200,RTS=150
+# Duration values are in milliseconds; fractional values are rounded up to 0.1 ms.
+line-pulse-duration = DTR=200,RTS=150.2
 color = 11
 
 [svf2]

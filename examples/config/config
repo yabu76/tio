@@ -15,6 +15,7 @@ databits = 8
 flow = none
 stopbits = 1
 parity = none
+# Delay values are in milliseconds; fractional values are rounded up to 0.1 ms.
 output-delay = 0
 output-line-delay = 0
 output-line-delay-char = lf
@@ -45,7 +46,9 @@ color = 9
 [am64-evm]
 baudrate = 115200
 device = /dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_01093176-if01-port0
-line-pulse-duration = DTR=200,RTS=300,RI=50
+# Pulse durations are in milliseconds; fractional values are rounded up to 0.1 ms.
+line-pulse-duration = DTR=200,RTS=300,RI=50.2
+send-break-duration = 250.5
 alert = bell
 color = 10
 

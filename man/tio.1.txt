@@ -40,9 +40,13 @@ OPTIONS
 
               Set output delay [ms] inserted between each sent character (default: 0).
 
+              Fractional values are accepted. The effective delay is rounded up to the next 0.1 ms (100 microseconds).
+
        -O, --output-line-delay <ms>
 
               Set output delay [ms] inserted between each sent line (default: 0).
+
+              Fractional values are accepted. The effective delay is rounded up to the next 0.1 ms (100 microseconds).
 
            --output-line-delay-char cr|lf
 
@@ -50,7 +54,8 @@ OPTIONS
 
            --line-pulse-duration <duration>
 
-              Set the pulse duration [ms] of each serial port line using the following key value pair format in the duration field: <key>=<value>
+              Set the pulse duration [ms] of each serial port line using the following key value pair format in the duration field: <key>=<value>.
+              Fractional values are accepted; the effective duration is rounded up to the next 0.1 ms (100 microseconds).
 
               Each key represents a serial line. The following keys are available:
 
@@ -73,6 +78,8 @@ OPTIONS
            --send-break-duration <duration>
 
              Set the break duration [ms] (default: 0).
+             Fractional values are accepted; the effective duration is rounded up to the next 0.1 ms (100 microseconds).
+
              If the duration is zero, break duration is system dependent value 250ms-500ms (ref. tcsendbreak(3)).
 
        -a, --auto-connect new|latest|direct
@@ -636,6 +643,8 @@ SCRIPT API
 
        tio.send_break(ms)
              Send break signal for milliseconds.
+             Fractional values are accepted; the effective duration is rounded up to the next 0.1 ms (100 microseconds).
+
              If ms is nil or omitted, break duration is option or configuration value of send-break-duration.
              If ms is zero, break duration is system dependent value 250ms-500ms (ref. tcsendbreak(3)).
              It is equivalent to the key command ctrl-t b.
@@ -962,7 +971,9 @@ CONFIGURATION FILE EXAMPLES
               parity = none
               stopbits = 1
               color = 10
-              line-pulse-duration = DTR=200,RTS=400
+              # Duration values are in milliseconds; fractional values are rounded up to 0.1 ms.
+              line-pulse-duration = DTR=200,RTS=400.2
+              send-break-duration = 250.5
 
        Named configuration profiles can be added via labels:
 

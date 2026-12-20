@@ -22,6 +22,9 @@
 #define _GNU_SOURCE // To access vasprintf
 
 #include <assert.h>
+#include <ctype.h>
+#include <float.h>
+#include <math.h>
 #include <regex.h>
 #include <getopt.h>
 #include <errno.h>
@@ -82,16 +85,16 @@ struct option_t option =
     .flow = FLOW_NONE,
     .stopbits = 1,
     .parity = PARITY_NONE,
-    .output_delay = 0,
-    .output_line_delay = 0,
+    .output_delay_us = 0,
+    .output_line_delay_us = 0,
     .output_line_delay_char = '\n',
-    .dtr_pulse_duration = 100,
-    .rts_pulse_duration = 100,
-    .cts_pulse_duration = 100,
-    .dsr_pulse_duration = 100,
-    .dcd_pulse_duration = 100,
-    .ri_pulse_duration = 100,
-    .send_break_duration_us = SEND_BREAK_DURATION_DEFAULT * 1000,
+    .dtr_pulse_duration_us = 100 * 1000,
+    .rts_pulse_duration_us = 100 * 1000,
+    .cts_pulse_duration_us = 100 * 1000,
+    .dsr_pulse_duration_us = 100 * 1000,
+    .dcd_pulse_duration_us = 100 * 1000,
+    .ri_pulse_duration_us = 100 * 1000,
+    .send_break_duration_us = SEND_BREAK_DURATION_US_DEFAULT,
     .no_reconnect = false,
     .no_tty_restore = false,
     .auto_connect = AUTO_CONNECT_DIRECT,
@@ -310,6 +313,43 @@ int option_string_to_double(const char *string, double *value, const char *desc,
         }
     }
 
+    return 0;
+}
+
+int option_floated_milli_to_micro(double milli, int *value, int min, int max, int unit)
+{
+    if (!isfinite(milli) || (milli < 0) || (unit <= 0))
+        return -1;
+
+    long double micro_value = (long double)milli * 1000.0L;
+    if (!isfinite(micro_value) || (micro_value > max))
+        return -1;
+
+    int64_t micro = (int64_t)micro_value;
+    int64_t rounded = ((micro + unit - 1) / unit) * unit;
+    if ((rounded < min) || (rounded > max))
+        return -1;
+
+    *value = (int)rounded;
+    return 0;
+}
+
+int option_string_to_micro_from_floated_milli(const char *string, int *value, const char *desc, int min, int max, int unit)
+{
+    double milli;
+    int ret = option_string_to_double(string, &milli, desc, 0, DBL_MAX);
+    if ((ret < 0) || (option_floated_milli_to_micro(milli, value, min, max, unit) < 0))
+    {
+        if (desc != NULL)
+        {
+            tio_error_print("Invalid %s '%s'", desc, string);
+        }
+        else
+        {
+            tio_error_print("Invalid digit '%s'", string);
+        }
+        exit(EXIT_FAILURE);
+    }
     return 0;
 }
 
@@ -616,68 +656,64 @@ void option_parse_output_line_delay_char(const char *arg)
 
 void option_parse_line_pulse_duration(const char *arg)
 {
-    bool token_found = true;
-    char *token = NULL;
-    char *buffer = strdup(arg);
-
     assert(arg != NULL);
 
-    while (token_found == true)
+    char *buffer = strdup(arg);
+    if (buffer == NULL)
     {
-        if (token == NULL)
+        tio_error_print("Failed to allocate line pulse duration buffer");
+        exit(EXIT_FAILURE);
+    }
+
+    char *cursor = buffer;
+    char *token;
+    while ((token = strsep(&cursor, ",")) != NULL)
+    {
+        char *equals = strchr(token, '=');
+        if ((equals == NULL) || (equals == token) || ((size_t)(equals - token) > 10))
         {
-            token = strtok(buffer,",");
-        }
-        else
-        {
-            token = strtok(NULL, ",");
+            tio_error_print("Invalid line pulse duration '%s'", token);
+            exit(EXIT_FAILURE);
         }
 
-        if (token != NULL)
-        {
-            char keyname[11];
-            unsigned int value;
+        char keyname[11];
+        size_t key_length = (size_t)(equals - token);
+        memcpy(keyname, token, key_length);
+        keyname[key_length] = '\0';
 
-            if (sscanf(token, "%10[^=]=%d", keyname, &value) == 2)
-            {
-                if (!strcmp(keyname, "DTR"))
-                {
-                    option.dtr_pulse_duration = value;
-                }
-                else if (!strcmp(keyname, "RTS"))
-                {
-                    option.rts_pulse_duration = value;
-                }
-                else if (!strcmp(keyname, "CTS"))
-                {
-                    option.cts_pulse_duration = value;
-                }
-                else if (!strcmp(keyname, "DSR"))
-                {
-                    option.dsr_pulse_duration = value;
-                }
-                else if (!strcmp(keyname, "DCD"))
-                {
-                    option.dcd_pulse_duration = value;
-                }
-                else if (!strcmp(keyname, "RI"))
-                {
-                    option.ri_pulse_duration = value;
-                }
-                else
-                {
-                    tio_error_print("Invalid line '%s'", keyname);
-                    exit(EXIT_FAILURE);
-                }
-            }
-            else
-            {
-                token_found = false;
-            }
+        char *number = equals + 1;
+        char *end;
+        errno = 0;
+        double milli = strtod(number, &end);
+        bool no_conversion = (end == number);
+        while (isspace((unsigned char)*end))
+            end++;
+
+        int value;
+        if (no_conversion || (errno == ERANGE) || (*end != '\0') ||
+            (option_floated_milli_to_micro(milli, &value, 0, INT_MAX,
+                                           DURATION_ROUNDING_UNIT_US) < 0))
+        {
+            tio_error_print("Invalid line pulse duration '%s'", token);
+            exit(EXIT_FAILURE);
         }
+
+        if (!strcmp(keyname, "DTR"))
+            option.dtr_pulse_duration_us = value;
+        else if (!strcmp(keyname, "RTS"))
+            option.rts_pulse_duration_us = value;
+        else if (!strcmp(keyname, "CTS"))
+            option.cts_pulse_duration_us = value;
+        else if (!strcmp(keyname, "DSR"))
+            option.dsr_pulse_duration_us = value;
+        else if (!strcmp(keyname, "DCD"))
+            option.dcd_pulse_duration_us = value;
+        else if (!strcmp(keyname, "RI"))
+            option.ri_pulse_duration_us = value;
         else
         {
-            token_found = false;
+            tio_error_print("Invalid line '%s'", keyname);
+            exit(EXIT_FAILURE);
         }
     }
     free(buffer);
@@ -968,7 +1004,59 @@ void option_parse_mappings(const char *map)
     free(buffer);
 }
 
-void options_print()
+static void option_print_raw_ts_floated_milli_from_micro(const char *title, int micro, int round_unit)
+{
+    if ((micro % 1000) == 0)
+    {
+        tio_printf_raw("%s%d", title, micro / 1000);
+    }
+    else
+    {
+        if (round_unit == 100)
+        {
+            tio_printf_raw("%s%.1f", title, (double)micro / 1000);
+        }
+        else if (round_unit == 10)
+        {
+            tio_printf_raw("%s%.2f", title, (double)micro / 1000);
+        }
+        else
+        {
+            tio_printf_raw("%s%.3f", title, (double)micro / 1000);
+        }
+    }
+}
+
+static void option_print_raw_nots_floated_milli_from_micro(const char *title, int micro, int round_unit)
+{
+    if ((micro % 1000) == 0)
+    {
+        ansi_printf_raw("%s%d", title, micro / 1000);
+    }
+    else
+    {
+        if (round_unit == 100)
+        {
+            ansi_printf_raw("%s%.1f", title, (double)micro / 1000);
+        }
+        else if (round_unit == 10)
+        {
+            ansi_printf_raw("%s%.2f", title, (double)micro / 1000);
+        }
+        else
+        {
+            ansi_printf_raw("%s%.3f", title, (double)micro / 1000);
+        }
+    }
+}
+
+void option_print_floated_milli_from_micro(const char *title, int micro, int round_unit)
+{
+    option_print_raw_ts_floated_milli_from_micro(title, micro, round_unit);
+    ansi_printf("");
+}
+
+void options_print(void)
 {
     /* note: negative true/false settings are rephrased as affirmative no/yes. */
     tio_printf(" Device: %s", device_name);
@@ -980,36 +1068,26 @@ void options_print()
     tio_printf(" Local echo: %s", option.local_echo ? "yes" : "no");
     tio_printf(" Timestamp: %s", option_timestamp_format_to_string(option.timestamp));
     tio_printf(" Timestamp timeout: %u", option.timestamp_timeout);
-    tio_printf(" Output delay: %d", option.output_delay);
-    tio_printf(" Output line delay: %d", option.output_line_delay);
+
+    option_print_floated_milli_from_micro(" Output delay: ", option.output_delay_us, DURATION_ROUNDING_UNIT_US);
+    option_print_floated_milli_from_micro(" Output line delay: ", option.output_line_delay_us, DURATION_ROUNDING_UNIT_US);
+
     tio_printf(" Output line delay char: %s", option.output_line_delay_char == '\r' ? "cr" : "lf");
     tio_printf(" Automatic connect strategy: %s", option_auto_connect_state_to_string(option.auto_connect));
     tio_printf(" Automatic reconnect: %s", option.no_reconnect ? "no" : "yes");
     tio_printf(" TTY device settings restore: %s", option.no_tty_restore ? "no" : "yes");
-    // clang-format off
-    tio_printf(" Pulse duration: DTR=%d RTS=%d CTS=%d DSR=%d DCD=%d RI=%d", option.dtr_pulse_duration,
-                                                                            option.rts_pulse_duration,
-                                                                            option.cts_pulse_duration,
-                                                                            option.dsr_pulse_duration,
-                                                                            option.dcd_pulse_duration,
-                                                                            option.ri_pulse_duration);
-    // clang-format on
-    if (option.send_break_duration_us != SEND_BREAK_DURATION_DEFAULT * 1000)
+
+    option_print_raw_ts_floated_milli_from_micro(" Pulse duration: DTR=", option.dtr_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    option_print_raw_nots_floated_milli_from_micro(" RTS=", option.rts_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    option_print_raw_nots_floated_milli_from_micro(" CTS=", option.cts_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    option_print_raw_nots_floated_milli_from_micro(" DSR=", option.dsr_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    option_print_raw_nots_floated_milli_from_micro(" DCD=", option.dcd_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    option_print_raw_nots_floated_milli_from_micro(" RI=", option.ri_pulse_duration_us, DURATION_ROUNDING_UNIT_US);
+    ansi_printf("");
+
+    if (option.send_break_duration_us != SEND_BREAK_DURATION_US_DEFAULT)
     {
-        if ((option.send_break_duration_us % 1000) == 0)
-        {
-            tio_printf(" Send break duration: %d", option.send_break_duration_us / 1000);
-        }
-        else
-        {
-#if SEND_BREAK_DURATION_ROUNDING_UNIT_US == 100
-            tio_printf(" Send break duration: %.1f", (double)option.send_break_duration_us / 1000);
-#elif SEND_BREAK_DURATION_ROUNDING_UNIT_US == 10
-            tio_printf(" Send break duration: %.2f", (double)option.send_break_duration_us / 1000);
-#else
-            tio_printf(" Send break duration: %.3f", (double)option.send_break_duration_us / 1000);
-#endif
-        }
+        option_print_floated_milli_from_micro(" Send break duration: ", option.send_break_duration_us, DURATION_ROUNDING_UNIT_US);
     }
     if (option.rx_buffer_size_kib != RX_BUFFER_SIZE_KIB_DEFAULT)
     {
@@ -1183,11 +1261,13 @@ void options_parse(int argc, char *argv[])
                 break;
 
             case 'o':
-                option_string_to_integer(optarg, &option.output_delay, "output delay", 0, INT_MAX);
+                option_string_to_micro_from_floated_milli(optarg, &option.output_delay_us, "output delay",
+                                                          0, INT_MAX, DURATION_ROUNDING_UNIT_US);
                 break;
 
             case 'O':
-                option_string_to_integer(optarg, &option.output_line_delay, "output line delay", 0, INT_MAX);
+                option_string_to_micro_from_floated_milli(optarg, &option.output_line_delay_us, "output line delay",
+                                                          0, INT_MAX, DURATION_ROUNDING_UNIT_US);
                 break;
 
             case OPT_OUTPUT_LINE_DELAY_CHAR:
@@ -1199,10 +1279,8 @@ void options_parse(int argc, char *argv[])
                 break;
 
             case OPT_SEND_BREAK_DURATION:
-                double send_break_duration_ms = 0;
-                option_string_to_double(optarg, &send_break_duration_ms, "send break duration", 0, SEND_BREAK_DURATION_MAX);
-                printf("%f\r\n", send_break_duration_ms);
-                option.send_break_duration_us = ROUND_UP((int)(send_break_duration_ms * 1000), SEND_BREAK_DURATION_ROUNDING_UNIT_US);
+                option_string_to_micro_from_floated_milli(optarg, &option.send_break_duration_us, "send break duration",
+                                                          0, SEND_BREAK_DURATION_US_MAX, DURATION_ROUNDING_UNIT_US);
                 break;
 
             case OPT_RX_BUFFER_SIZE_KIB:

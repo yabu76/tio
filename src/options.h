@@ -50,11 +50,13 @@ typedef enum
     RAW_ON_NODELAY,
 } raw_t;
 
-/* Send-break-duration constatns are in milliseconds.
-   A value of 0 is treated as a system-dependent duration (250ms–500ms) ref:tcsendbreak(3) */
-#define SEND_BREAK_DURATION_DEFAULT 0
-#define SEND_BREAK_DURATION_MAX 3000
-#define SEND_BREAK_DURATION_ROUNDING_UNIT_US 100
+/* Duration and delay constatnts are in microseconds. */
+#define DURATION_ROUNDING_UNIT_US 100
+
+/* Send-break-duration constatns
+ * value of 0 is treated as a system-dependent duration (250ms–500ms) ref:tcsendbreak(3) */
+#define SEND_BREAK_DURATION_US_DEFAULT 0
+#define SEND_BREAK_DURATION_US_MAX (3000 * 1000)
 
 /* Rx-buffer-size constants are in KiB. (for serial) */
 #define RX_BUFFER_SIZE_KIB_DEFAULT (1U * 1024U)
@@ -71,15 +73,15 @@ struct option_t
     flow_t flow;
     int stopbits;
     parity_t parity;
-    int output_delay;
-    int output_line_delay;
+    int output_delay_us;
+    int output_line_delay_us;
     char output_line_delay_char;
-    int dtr_pulse_duration;
-    int rts_pulse_duration;
-    int cts_pulse_duration;
-    int dsr_pulse_duration;
-    int dcd_pulse_duration;
-    int ri_pulse_duration;
+    int dtr_pulse_duration_us;
+    int rts_pulse_duration_us;
+    int cts_pulse_duration_us;
+    int dsr_pulse_duration_us;
+    int dcd_pulse_duration_us;
+    int ri_pulse_duration_us;
     int send_break_duration_us;
     bool no_reconnect;
     bool no_tty_restore;
@@ -151,10 +153,12 @@ struct keymap_t
 extern struct option_t option;
 extern struct keymap_t keymaps[KEYMAP_MAX];
 
-void options_print();
+void options_print(void);
+
 void options_parse(int argc, char *argv[]);
 void options_parse_final(int argc, char *argv[]);
 
+int option_floated_milli_to_micro(double milli, int *value, int min, int max, int unit);
 int option_string_to_integer(const char *string, int *value, const char *desc, int min, int max);
 
 void option_parse_flow(const char *arg, flow_t *flow);

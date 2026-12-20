@@ -445,8 +445,8 @@ static ssize_t tty_raw_write(int fd)
 {
     raw_t raw = tty_get_raw_mode();
     if ((raw == RAW_ON_NODELAY) ||
-        ((raw == RAW_ON_DELAY) && ( ! option.output_delay )) ||
-        ((raw == RAW_OFF) && ( ! (option.output_delay || option.output_line_delay || option.map_o_nulbrk) )))
+        ((raw == RAW_ON_DELAY) && ( ! option.output_delay_us )) ||
+        ((raw == RAW_OFF) && ( ! (option.output_delay_us || option.output_line_delay_us || option.map_o_nulbrk) )))
     {
         return 0; // No-op in this function, write in tty_sync()
     }
@@ -482,13 +482,13 @@ static ssize_t tty_raw_write(int fd)
         // Update transmit statistics
         tx_total++;
 
-        if ((raw == RAW_OFF) && (option.output_line_delay) && (tty_buffer[i] == option.output_line_delay_char))
+        if ((raw == RAW_OFF) && (option.output_line_delay_us) && (tty_buffer[i] == option.output_line_delay_char))
         {
-            delay(option.output_line_delay);
+            usdelay(option.output_line_delay_us);
         }
-        else if (option.output_delay)
+        else if (option.output_delay_us)
         {
-            delay(option.output_delay);
+            usdelay(option.output_delay_us);
         }
     }
     retval = tty_buffer_count;
@@ -967,20 +967,20 @@ void tty_line_toggle(int fd, int mask)
     }
 }
 
-static void tty_line_pulse(int fd, int mask, unsigned int duration)
+static void tty_line_pulse(int fd, int mask, unsigned int duration_us)
 {
     tty_line_toggle(fd, mask);
 
-    if (duration > 0)
+    if (duration_us > 0)
     {
-        tio_printf("Waiting %d ms", duration);
-        delay(duration);
+        tio_printf("Waiting %f ms", (double)duration_us / 1000);
+        usdelay(duration_us);
     }
 
     tty_line_toggle(fd, mask);
 }
 
-static void tty_line_poke(int fd, int mask, tty_line_mode_t mode, unsigned int duration)
+static void tty_line_poke(int fd, int mask, tty_line_mode_t mode, unsigned int duration_us)
 {
     switch (mode)
     {
@@ -989,7 +989,7 @@ static void tty_line_poke(int fd, int mask, tty_line_mode_t mode, unsigned int d
             break;
 
         case LINE_PULSE:
-            tty_line_pulse(fd, mask, duration);
+            tty_line_pulse(fd, mask, duration_us);
             break;
     }
 }
@@ -1379,22 +1379,22 @@ void handle_command_sequence(char input_char, char *output_char, bool *forward)
                 switch (input_char)
                 {
                     case KEY_0:
-                        tty_line_poke(device_fd, TIOCM_DTR, line_mode, option.dtr_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_DTR, line_mode, option.dtr_pulse_duration_us);
                         break;
                     case KEY_1:
-                        tty_line_poke(device_fd, TIOCM_RTS, line_mode, option.rts_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_RTS, line_mode, option.rts_pulse_duration_us);
                         break;
                     case KEY_2:
-                        tty_line_poke(device_fd, TIOCM_CTS, line_mode, option.cts_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_CTS, line_mode, option.cts_pulse_duration_us);
                         break;
                     case KEY_3:
-                        tty_line_poke(device_fd, TIOCM_DSR, line_mode, option.dsr_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_DSR, line_mode, option.dsr_pulse_duration_us);
                         break;
                     case KEY_4:
-                        tty_line_poke(device_fd, TIOCM_CD, line_mode, option.dcd_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_CD, line_mode, option.dcd_pulse_duration_us);
                         break;
                     case KEY_5:
-                        tty_line_poke(device_fd, TIOCM_RI, line_mode, option.ri_pulse_duration);
+                        tty_line_poke(device_fd, TIOCM_RI, line_mode, option.ri_pulse_duration_us);
                         break;
                     default:
                         tio_error_print("Invalid line number");
