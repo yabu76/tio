@@ -33,6 +33,7 @@
 #include "print.h"
 #include "signals.h"
 #include "socket.h"
+#include "script_ipc.h"
 
 int main(int argc, char *argv[])
 {
@@ -143,6 +144,13 @@ int main(int argc, char *argv[])
 
     /* Script interpreter init */
     script_interp_init();
+
+    /* Initialize the independent script IPC server. */
+    script_ipc_init();
+    if (option.script_socket)
+    {
+        script_ipc_configure();
+    }
 
     /* Add tty exit handler */
     atexit(&tty_exit);

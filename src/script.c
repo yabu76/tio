@@ -41,6 +41,7 @@
 #include "xymodem.h"
 #include "log.h"
 #include "script.h"
+#include "script_ipc.h"
 #include "fs.h"
 #include "timestamp.h"
 #include "termios.h"
@@ -53,6 +54,7 @@
 static int device_fd = 0;
 static lua_State *script_interp = NULL;
 static bool script_sleep_echo = true;
+static int script_ipc_message_callback_ref = LUA_NOREF;
 
 static script_hook_t script_hook[SCRIPT_HOOK_ID_NUM];
 
@@ -565,7 +567,8 @@ static int api_inkey(lua_State *L)
         lua_pushnil(L);
         return 1;
     }
-    else if (ret < 0) {
+    else if (ret < 0)
+    {
         return luaL_error(L, "inkey failed");
     }
     lua_pushlstring(L, inkey_chars, ret);
@@ -1400,6 +1403,99 @@ static void script_file_run(lua_State *L, const char *filename)
     }
 }
 
+static int api_ipc_get_socket_name(lua_State *L)
+{
+    if (option.script_socket != NULL)
+    {
+        lua_pushstring(L, option.script_socket);
+    }
+    else
+    {
+        lua_pushnil(L);
+    }
+    return 1;
+}
+
+static int api_ipc_on_message(lua_State *L)
+{
+    if (!lua_isfunction(L, 1) && !lua_isnil(L, 1))
+    {
+        return luaL_error(L, "tio.ipc.on_message expects a function or nil");
+    }
+    if (script_ipc_message_callback_ref != LUA_NOREF)
+    {
+        luaL_unref(L, LUA_REGISTRYINDEX, script_ipc_message_callback_ref);
+        script_ipc_message_callback_ref = LUA_NOREF;
+    }
+    if (lua_isfunction(L, 1))
+    {
+        lua_pushvalue(L, 1);
+        script_ipc_message_callback_ref = luaL_ref(L, LUA_REGISTRYINDEX);
+    }
+    return 0;
+}
+
+static int api_ipc_send(lua_State *L)
+{
+    int client_id = (int)luaL_checkinteger(L, 1);
+    size_t length;
+    const char *message = luaL_checklstring(L, 2, &length);
+    int status = script_ipc_send(client_id, message, (unsigned long)length);
+    lua_pushboolean(L, status == 0);
+    if (status != 0)
+    {
+        lua_pushliteral(L, "unknown client or IPC send queue is full");
+        return 2;
+    }
+    return 1;
+}
+
+static int api_ipc_broadcast(lua_State *L)
+{
+    size_t length;
+    const char *message = luaL_checklstring(L, 1, &length);
+    lua_pushinteger(L, script_ipc_broadcast(message, (unsigned long)length));
+    return 1;
+}
+
+static const struct luaL_Reg tio_ipc_lib[] =
+{
+    { "get_socket_name", api_ipc_get_socket_name },
+    { "on_message", api_ipc_on_message },
+    { "send", api_ipc_send },
+    { "broadcast", api_ipc_broadcast },
+    { NULL, NULL }
+};
+
+static void script_ipc_register_lua(lua_State *L)
+{
+    lua_newtable(L);
+#if LUA_VERSION_NUM >= 502
+    luaL_setfuncs(L, tio_ipc_lib, 0);
+#else
+    luaL_register(L, NULL, tio_ipc_lib);
+#endif
+    lua_setfield(L, -2, "ipc");
+}
+
+void script_ipc_on_message(int client_id, const char *message)
+{
+    lua_State *L = script_interp;
+    if (L == NULL || script_ipc_message_callback_ref == LUA_NOREF)
+    {
+        return;
+    }
+
+    lua_rawgeti(L, LUA_REGISTRYINDEX, script_ipc_message_callback_ref);
+    lua_pushinteger(L, client_id);
+    lua_pushstring(L, message);
+    if (lua_pcall(L, 2, 0, 0) != 0)
+    {
+        tio_warning_printf("lua IPC callback: %s\n", lua_tostring(L, -1));
+        lua_pop(L, 1);
+    }
+}
+
 // clang-format off
 static const struct luaL_Reg tio_lib[] =
 {
@@ -1566,6 +1662,7 @@ static void script_gc_stop(lua_State *L)
 static int luaopen_tio(lua_State *L)
 {
     luaL_newlib(L, tio_lib);
+    script_ipc_register_lua(L);
     return 1;
 }
 #endif
@@ -1576,6 +1673,7 @@ static void script_require_tio(lua_State *L)
     luaL_requiref(L, "tio", luaopen_tio, 1);
 #else
     luaL_register(L, "tio", tio_lib);
+    script_ipc_register_lua(L);
 #endif
     lua_pop(L, 1);
 }
@@ -1600,8 +1698,10 @@ static lua_State *script_interp_new(void)
 {
     lua_State *L;
 
-    if (script_interp != NULL) {
+    if (script_interp != NULL)
+    {
         script_hook_disable_all();
+        script_ipc_message_callback_ref = LUA_NOREF;
         lua_close(script_interp);
         script_interp = NULL;
     }
@@ -1609,7 +1709,8 @@ static lua_State *script_interp_new(void)
     script_hook_init();
 
     L = luaL_newstate();
-    if (L == NULL) {
+    if (L == NULL)
+    {
         tio_error_printf("Can't allocate script buffer");
         return NULL;
     }
@@ -1632,8 +1733,10 @@ static lua_State *script_interp_new(void)
     script_set_consts(L);
 
     // Execute script-init file
-    if (option.script_init_filename) {
-        if (luaL_dofile(L, option.script_init_filename)) {
+    if (option.script_init_filename)
+    {
+        if (luaL_dofile(L, option.script_init_filename))
+        {
             tio_warning_printf("lua: %s", lua_tostring(L, -1));
             lua_pop(L, 1);
         }

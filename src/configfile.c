@@ -371,6 +371,7 @@ static void config_parse_keys(GKeyFile *key_file, char *group)
     config_get_string(key_file, group, "line-history-directory", &option.line_history_directory, NULL);
     config_get_bool(key_file, group, "no-line-history-save", &option.no_line_history_save);
     config_get_string(key_file, group, "script-init-file", &option.script_init_filename, NULL);
+    config_get_string(key_file, group, "script-socket", &option.script_socket, NULL);
     config_get_string(key_file, group, "script", &option.script, NULL);
     config_get_string(key_file, group, "script-file", &option.script_filename, NULL);
     config_get_string(key_file, group, "script-run", &string, NULL);

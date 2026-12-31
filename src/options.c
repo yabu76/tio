@@ -72,6 +72,7 @@ enum opt_t
     OPT_RAW,
     OPT_RAW_INTERACTIVE,
     OPT_KEYMAP,
+    OPT_SCRIPT_SOCKET,
 };
 
 // clang-format off
@@ -123,6 +124,7 @@ struct option_t option =
     .alert = ALERT_NONE,
     .complete_profiles = false,
     .script_init_filename = NULL,
+    .script_socket = NULL,
     .script = NULL,
     .script_filename = NULL,
     .script_run = SCRIPT_RUN_ALWAYS,
@@ -209,6 +211,7 @@ void option_print_help(char *argv[])
     printf("      --line-history-directory <path>    Set line-edit-history directory path\n");
     printf("      --no-line-history-save             Do not save line-edit-hisoty on exit and load on startup\n");
     printf("      --script-init-file <filename>      Set initial script file to run at startup\n");
+    printf("      --script-socket <socket>           Listen for script IPC on socket\n");
     printf("      --script <string>                  Run script from string\n");
     printf("      --script-file <filename>           Run script from file\n");
     printf("      --script-run once|always|never     Run script on connect (default: always)\n");
@@ -1113,6 +1116,10 @@ void options_print(void)
     {
         tio_printf(" Socket: %s", option.socket);
     }
+    if (option.script_socket != NULL)
+    {
+        tio_printf(" Script IPC: %s", option.script_socket);
+    }
     if (option.script_init_filename != NULL)
     {
         tio_printf(" Script init file: %s", option.script_init_filename);
@@ -1203,6 +1210,7 @@ void options_parse(int argc, char *argv[])
             {"line-history-directory", required_argument, 0, OPT_LINE_HISTORY_DIRECTORY },
             {"no-line-history-save", no_argument,       0, OPT_NO_LINE_HISTORY_SAVE },
             {"script-init-file",     required_argument, 0, OPT_SCRIPT_INIT_FILE    },
+            {"script-socket",        required_argument, 0, OPT_SCRIPT_SOCKET       },
             {"script",               required_argument, 0, OPT_SCRIPT              },
             {"script-file",          required_argument, 0, OPT_SCRIPT_FILE         },
             {"script-run",           required_argument, 0, OPT_SCRIPT_RUN          },
@@ -1418,6 +1426,10 @@ void options_parse(int argc, char *argv[])
 
             case OPT_SCRIPT_INIT_FILE:
                 option.script_init_filename = optarg;
+                break;
+
+            case OPT_SCRIPT_SOCKET:
+                option.script_socket = optarg;
                 break;
 
             case OPT_SCRIPT:

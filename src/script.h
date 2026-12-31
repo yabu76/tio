@@ -58,6 +58,7 @@ typedef struct {
 } script_hook_t;
 
 void script_interp_init(void);
+void script_ipc_on_message(int client_id, const char *message);
 void script_device_bind(int fd);
 void script_device_unbind(void);
 void script_run(const char *script_filename);

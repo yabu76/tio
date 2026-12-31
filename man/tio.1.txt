@@ -381,6 +381,19 @@ OPTIONS
 
               The default is <<not-specified>>, which only loads built-in functions and variables.
 
+       --script-socket <socket>
+
+              Listen for script IPC clients on a Unix Domain Socket.
+
+              The following prefixes in the socket field:
+
+              unix:<filename>     Unix Domain Socket (file)
+
+              Each newline-terminated message is delivered to the Lua callback registered with tio.ipc.on_message(client, message).
+              Message is intended to contain JSON Lines (JSON-RPC 2.0 object) or user-defined message strings.
+
+              The socket is created with owner-only permissions. Up to 8 clients can be connected simultaneously. Messages are limited to 64 KiB.
+
        --script <string>
 
               Run script from string on connect.
@@ -509,6 +522,27 @@ SCRIPT API
 
              On success, returns received line as string. Also emits a single timestamp to stdout and log file per options.timestamp and options.log.
              On timeout, returns nil and received data.
+
+       tio.ipc.get_socket_name()
+             Returns the script IPC socket name specified by --script-socket, including the scheme prefix (for example, "unix:/tmp/tio-ipc.sock").
+             Returns nil if script IPC is not enabled.
+
+       tio.ipc.on_message(callback)
+             Register a callback function to receive messages from script IPC clients. The callback is called with the client ID and the message string as arguments.
+             Each message is terminated by a newline in the IPC stream; the newline is not included in the message string.
+             Passing nil unregisters the callback. Registering a new callback replaces the previously registered callback.
+
+       tio.ipc.send(client, message)
+             Queue a message for the specified IPC client. The client argument is the client ID received by tio.ipc.on_message.
+             The message must be a non-empty string without newline or carriage-return characters and must not exceed 64 KiB.
+             A newline is appended automatically when the message is sent.
+
+             Returns true on success, or false and an error message if the client does not exist or the send queue is full.
+
+       tio.ipc.broadcast(message)
+             Queue a message for all currently connected IPC clients. The message has the same restrictions as tio.ipc.send.
+
+             Returns the number of clients for which the message was successfully queued.
 
        tio.write(string)
              Write string to serial device without input-editing, output-mapping nor output-delay.
@@ -952,6 +986,8 @@ CONFIGURATION FILE
 
        script-init-file         Run script from file on tio's startup
 
+       script-socket            Listen for script IPC clients on a Unix Domain Socket
+
        script                   Run script from string on connect
 
        script-file              Run script from file on connect
@@ -1023,6 +1059,16 @@ EXAMPLES
               $ tio /dev/serial/by-id/usb-FTDI_TTL232R-3V3_FTGQVXBL-if00-port0
 
        Using serial devices by ID ensures that tio automatically reconnects to the correct serial device if it is disconnected and then reconnected.
+
+       Enable script IPC using a Unix Domain Socket:
+
+              $ tio --script-socket /tmp/tio-ipc.sock /dev/ttyUSB0
+
+       Register a Lua callback in the script-init file:
+
+              tio.ipc.on_message(function(client, message)
+                  tio.ipc.send(client, message)
+              end)
 
        Redirect serial device I/O to Unix file socket for scripting:
 

@@ -214,3 +214,19 @@ The interactive Lua scripting interface provides:
 These capabilities make it easier to develop, test, and experiment with Tio scripts while the program is running.
 
 Enjoy using Tio's Interactive Lua Scripting.
+
+## External application IPC
+
+`tio` can listen on a Unix Domain Socket for newline-delimited messages by using
+`--script-socket <path>` (or `script-socket` in the configuration file). Each
+complete line is passed to the callback registered with
+`tio.ipc.on_message(function(client_id, message) ... end)`. The message is a
+string; applications may use a JSON Line (a JSON-RPC 2.0 object) as the message payload.
+
+Use `tio.ipc.send(client_id, message)` to send a line to one client, or
+`tio.ipc.broadcast(message)` to send it to all connected clients. The transport
+adds the terminating newline. This IPC implementation transports messages but
+does not parse JSON-RPC methods or generate JSON-RPC responses automatically.
+
+See `examples/ipc/echo.lua` and `examples/ipc/client.py` for a minimal echo
+example.

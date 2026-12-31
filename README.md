@@ -122,6 +122,7 @@ Options:
   -O, --output-line-delay <ms>           Output line delay (default: 0)
       --output-line-delay-char cr|lf     Output line delay trigger character (default: lf)
       --line-pulse-duration <duration>   Set line pulse duration
+      --send-break-duration <duration>   Set send break duration
   -a, --auto-connect new|latest|direct   Automatic connect strategy (default: direct)
       --exclude-devices <pattern>        Exclude devices by pattern
       --exclude-drivers <pattern>        Exclude drivers by pattern
@@ -153,6 +154,7 @@ Options:
       --alert bell|blink|none            Alert on connect/disconnect (default: none)
       --mute                             Mute tio messages
       --script-init-file <filename>      Set initial script file to run at startup
+      --script-socket <socket>           Listen for script IPC on socket
       --script <string>                  Run script from string
       --script-file <filename>           Run script from file
       --script-run once|always|never     Run script on connect (default: always)

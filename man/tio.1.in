@@ -480,6 +480,24 @@ Execution occurs before connecting to the device, and loaded functions and varia
 The default is <<not\-specified>>, which only loads built\-in functions and variables.
 
 .TP
+.BR "\-\-script\-socket \fI<socket>"
+
+Listen for script IPC clients on a Unix Domain Socket.
+
+The following prefixes in the socket field:
+
+.RS
+.TP 20n
+.IP "\fBunix:<filename>"
+Unix Domain Socket (file)
+.RE
+
+Each newline-terminated message is delivered to the Lua callback registered with tio.ipc.on_message(client, message).
+Message is intended to contain JSON Lines (JSON-RPC 2.0 object) or user-defined message strings.
+
+The socket is created with owner-only permissions. Up to 8 clients can be connected simultaneously. Messages are limited to 64 KiB.
+
+.TP
 .BR "\-\-script \fI<string>
 
 Run script from string on connect.
@@ -617,6 +635,29 @@ Timeout refers to the monitoring duration for incoming characters; it does not t
 
 On success, returns received line as string. Also emits a single timestamp to stdout and log file per options.timestamp and options.log.
 On timeout, returns nil and received data.
+
+.IP "\fBtio.ipc.get_socket_name()"
+Returns the script IPC socket name specified by --script-socket, including the
+scheme prefix (for example, "unix:/tmp/tio-ipc.sock").
+
+Returns nil if script IPC is not enabled.
+
+.IP "\fBtio.ipc.on_message(callback)"
+Register a callback function to receive messages from script IPC clients. The callback is called with the client ID and the message string as arguments.
+Each message is terminated by a newline in the IPC stream; the newline is not included in the message string.
+Passing nil unregisters the callback. Registering a new callback replaces the previously registered callback.
+
+.IP "\fBtio.ipc.send(client, message)"
+Queue a message for the specified IPC client. The client argument is the client ID received by tio.ipc.on_message.
+The message must be a non-empty string without newline or carriage-return characters and must not exceed 64 KiB.
+A newline is appended automatically when the message is sent.
+
+Returns true on success, or false and an error message if the client does not exist or the send queue is full.
+
+.IP "\fBtio.ipc.broadcast(message)"
+Queue a message for all currently connected IPC clients. The message has the same restrictions as tio.ipc.send.
+
+Returns the number of clients for which the message was successfully queued.
 
 .IP "\fBtio.write(string)"
 Write string to serial device without input-editing, output-mapping, or output-delay.
@@ -1083,6 +1124,8 @@ Mute tio messages
 Do not save line-edit-history on exit and load on startup
 .IP "\fBscript-init-file"
 Run script from file on tio's startup
+.IP "\fBscript-socket"
+Listen for script IPC clients on a Unix Domain Socket
 .IP "\fBscript"
 Run script from string on connect
 .IP "\fBscript-file"
@@ -1186,6 +1229,17 @@ $ tio /dev/serial/by\-id/usb\-FTDI_TTL232R-3V3_FTGQVXBL\-if00\-port0
 .PP
 Using serial devices by ID ensures that tio automatically reconnects to the
 correct serial device if it is disconnected and then reconnected.
+.TP
+Enable script IPC using a Unix Domain Socket:
+
+$ tio --script-socket /tmp/tio-ipc.sock /dev/ttyUSB0
+.TP
+Register a Lua callback in the script-init file:
+
+tio.ipc.on_message(function(client, message)
+    tio.ipc.send(client, message)
+end)
+
 .TP
 Redirect serial device I/O to Unix file socket for scripting:
 

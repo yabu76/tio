@@ -42,6 +42,7 @@ tio_sources = [
   'alert.c',
   'xymodem.c',
   'script.c',
+  'script_ipc.c',
   'fs.c',
   'readline.c',
   script_init_h,

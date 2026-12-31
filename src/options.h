@@ -113,6 +113,7 @@ struct option_t
     alert_t alert;
     bool complete_profiles;
     char *script_init_filename;
+    char *script_socket;
     char *script;
     char *script_filename;
     script_run_t script_run;

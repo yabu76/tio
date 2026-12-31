@@ -66,6 +66,7 @@
 #include "log.h"
 #include "error.h"
 #include "socket.h"
+#include "script_ipc.h"
 #include "setspeed.h"
 #include "rs485.h"
 #include "alert.h"
@@ -3188,12 +3189,15 @@ void tty_wait_for_device(void)
                 tv.tv_usec = 0;
             }
 
+            fd_set wrfs;
             FD_ZERO(&rdfs);
+            FD_ZERO(&wrfs);
             FD_SET(pipefd[0], &rdfs);
             maxfd = MAX(pipefd[0], socket_add_fds(&rdfs, false));
+            maxfd = MAX(maxfd, script_ipc_add_fds(&rdfs, &wrfs));
 
             /* Block until input becomes available or timeout */
-            status = select(maxfd + 1, &rdfs, NULL, NULL, &tv);
+            status = select(maxfd + 1, &rdfs, &wrfs, NULL, &tv);
             if (status > 0)
             {
                 if (FD_ISSET(pipefd[0], &rdfs))
@@ -3211,12 +3215,16 @@ void tty_wait_for_device(void)
                     /* Handle commands */
                     handle_command_sequence(input_char, NULL, NULL);
                 }
+
                 const char *output_buffer = NULL;
                 size_t output_buffer_length = 0;
                 socket_handle_accept(&rdfs);
                 socket_handle_input(&rdfs, &output_buffer, &output_buffer_length);
                 UNUSED(output_buffer);
                 UNUSED(output_buffer_length);
+
+                script_ipc_handle_events(&rdfs, &wrfs);
+                script_ipc_dispatch();
             }
             else if (status == -1)
             {
@@ -3717,12 +3725,15 @@ int tty_connect(void)
     {
         opt_log_timestamp = get_concrete_log_timestamp();
 
+        fd_set wrfs;
         FD_ZERO(&rdfs);
+        FD_ZERO(&wrfs);
         FD_SET(rx_wakeup_fd, &rdfs);
         FD_SET(pipefd[0], &rdfs);
 
         maxfd = MAX(rx_wakeup_fd, pipefd[0]);
         maxfd = MAX(maxfd, socket_add_fds(&rdfs, true));
+        maxfd = MAX(maxfd, script_ipc_add_fds(&rdfs, &wrfs));
 
         if (signal_wakeup_fd >= 0)
         {
@@ -3732,14 +3743,16 @@ int tty_connect(void)
 
         /* Block until input becomes available */
         struct timeval tv_timeout;
-        status = select(maxfd + 1, &rdfs, NULL, NULL,
+        status = select(maxfd + 1, &rdfs, &wrfs, NULL,
                         (timer_is_alive() && timer_get_remain(&tv_timeout)) ? &tv_timeout : NULL);
 
         /* socket acceptance to ensure that writes to the socket can succeed on the first iteration of this loop */
         if (status > 0)
         {
             socket_handle_accept(&rdfs);
+            script_ipc_handle_events(&rdfs, &wrfs);
         }
+        script_ipc_dispatch();
 
         /* check line signal and loop timer */
         if (status >= 0)
